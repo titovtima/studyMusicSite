@@ -8,4 +8,6 @@ export default defineNuxtConfig({
       autoprefixer: {},
     },
   },
+
+  compatibilityDate: '2025-02-21',
 })
