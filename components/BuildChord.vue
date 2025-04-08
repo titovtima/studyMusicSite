@@ -31,6 +31,7 @@
     <Piano :octaves="octaves" :pressed="pressed"/>
   </div>
   <div v-if="playButton" style="display: flex; align-items: center; flex-direction: column;">
+    <!-- <div ref="playButtonRef" style="cursor: pointer;">Сыграть</div> -->
     <button ref="playButtonRef">Сыграть</button>
   </div>
 </template>
@@ -76,17 +77,27 @@ if (import.meta.client) {
   }
 }
 
+function playChord() {
+  for (let note of chordNotes) {
+    audios[note.noteId].pause();
+    audios[note.noteId].currentTime = 0;
+    audios[note.noteId].play();
+  }
+}
+
 onMounted(() => {
   noteInput.value.oninput = () => { buildChord(); };
   chordTypeInput.value.oninput = () => { buildChord(); };
   chordInput.value.oninput = () => { buildChord(false); };
+  chordInput.value.onkeyup = (e: KeyboardEvent) => {
+    if (e.key == 'Enter') {
+      playChord();
+    }
+  }
   if (playButtonRef.value) {
-    playButtonRef.value.onclick = () => {
-      for (let note of chordNotes) {
-        audios[note.noteId].pause();
-        audios[note.noteId].currentTime = 0;
-        audios[note.noteId].play();
-      }
+    playButtonRef.value.onmousedown = (e: Event) => {
+      e.preventDefault();
+      playChord();
     }
   }
 });
