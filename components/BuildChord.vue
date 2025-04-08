@@ -68,17 +68,25 @@ const pressed: Ref<number[]> = ref([]);
 let chord: musicTheory.Chord | null = null;
 let chordNotes: musicTheory.Note[] = [];
 
+const audios: HTMLAudioElement[] = [];
+if (import.meta.client) {
+  for (let i = 0; i < 36; i++) {
+    audios.push(new Audio(`/sounds/${i}.mp3`));
+    audios[i].preload = 'auto';
+  }
+}
+
 onMounted(() => {
   noteInput.value.oninput = () => { buildChord(); };
   chordTypeInput.value.oninput = () => { buildChord(); };
   chordInput.value.oninput = () => { buildChord(false); };
   if (playButtonRef.value) {
     playButtonRef.value.onclick = () => {
-      let audios: any[] = [];
       for (let note of chordNotes) {
-        audios.push(new Audio(`/sounds/${note.noteId}.mp3`));
+        audios[note.noteId].pause();
+        audios[note.noteId].currentTime = 0;
+        audios[note.noteId].play();
       }
-      setTimeout(() => { audios.forEach(value => value.play()); }, 500);
     }
   }
 });
