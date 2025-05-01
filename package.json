@@ -10,7 +10,7 @@
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
-    "@titovtima/music-theory": "^1.0.17"
+    "@titovtima/music-theory": "^1.0.18"
   },
   "devDependencies": {
     "@nuxt/devtools": "latest",

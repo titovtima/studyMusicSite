@@ -2,25 +2,35 @@
   <div style="padding: 2rem; display: flex; align-items: center; flex-direction: column;">
     <NuxtLink v-if="route.path != '/chords'" to="/chords"><h1 style="margin-bottom: 0;">Построить аккорд</h1></NuxtLink>
     <h1 v-else style="margin-bottom: 0;">Построить аккорд</h1>
-    <div>
+    <div class="inputGrid" style="display: grid">
       <label>Нота:</label>
-      <input ref="noteInput" list="chooseNoteDatalist"/>
-      <datalist id="chooseNoteDatalist">
-        <option v-for="note of notes">{{ note }}</option>
-      </datalist>
+      <span>
+        <input ref="noteInput" list="chooseNoteDatalist"/>
+        <datalist id="chooseNoteDatalist">
+          <option v-for="note of notes">{{ note }}</option>
+        </datalist>
+      </span>
       <!-- <span style="@media screen and (max-width: 800px) { display: block; }"></span> -->
-      <span class="span-sep"></span>
+      <!-- <span class="span-sep"></span> -->
       <!-- <br v-if="!isWideScreen"/> -->
       <label>Тип:</label>
-      <input ref="chordTypeInput" list="chooseChordTypeDatalist"/>
-      <datalist id="chooseChordTypeDatalist">
-        <option v-for="chordType of chordTypes">{{ chordType }}</option>
-      </datalist>
+      <span>
+        <input ref="chordTypeInput" list="chooseChordTypeDatalist"/>
+        <datalist id="chooseChordTypeDatalist">
+          <option v-for="chordType of chordTypes">{{ chordType }}</option>
+        </datalist>
+      </span>
+      <label>Бас:</label>
+      <span>
+        <input ref="bassInput" list="chooseBassDatalist"/>
+        <datalist id="chooseBassDatalist">
+          <option v-for="note of notes">{{ note }}</option>
+        </datalist>
+      </span>
     </div>
     <div>или</div>
-    <div style="margin-bottom: 1rem; align-items: center;">
+    <div class="chordInputWrapDiv" style="margin-bottom: 1rem; display: flex; align-items: center;">
       <label>Аккорд целиком:</label>
-      <span class="span-sep"></span>
       <input ref="chordInput" list="chooseChordDatalist"/>
       <datalist id="chooseChordDatalist">
         <option v-for="chord of allChords">{{ chord }}</option>
@@ -48,6 +58,7 @@ defineProps({
 
 const noteInput: Ref<any> = ref(null);
 const chordTypeInput: Ref<any> = ref(null);
+const bassInput: Ref<any> = ref(null);
 const chordInput: Ref<any> = ref(null);
 const playButtonRef: Ref<any> = ref(null);
 
@@ -66,7 +77,7 @@ for (let note of notes) {
 const octaves = ref(1);
 const pressed: Ref<number[]> = ref([]);
 
-let chord: musicTheory.Chord | null = null;
+let chord: musicTheory.Chord | null | undefined = null;
 let chordNotes: musicTheory.Note[] = [];
 
 const audios: HTMLAudioElement[] = [];
@@ -78,16 +89,22 @@ if (import.meta.client) {
 }
 
 function playChord() {
-  for (let note of chordNotes) {
-    audios[note.noteId].pause();
-    audios[note.noteId].currentTime = 0;
-    audios[note.noteId].play();
+  let notesIds = chordNotes.map(note => note.noteId);
+  if (!bassInput.value.value)
+    notesIds = notesIds.map(id => id + 12);
+  for (let note of notesIds) {
+    audios[note].pause();
+    audios[note].currentTime = 0;
+  }
+  for (let note of notesIds) {
+    audios[note].play();
   }
 }
 
 onMounted(() => {
   noteInput.value.oninput = () => { buildChord(); };
   chordTypeInput.value.oninput = () => { buildChord(); };
+  bassInput.value.oninput = () => { buildChord(); };
   chordInput.value.oninput = () => { buildChord(false); };
   chordInput.value.onkeyup = (e: KeyboardEvent) => {
     if (e.key == 'Enter') {
@@ -104,32 +121,43 @@ onMounted(() => {
 
 function buildChord(fromNoteInput: boolean = true) {
   if (fromNoteInput) {
-    chordInput.value.value = noteInput.value.value + chordTypeInput.value.value;
+    chordInput.value.value = noteInput.value.value + chordTypeInput.value.value + (bassInput.value.value ? '/' + bassInput.value.value : '');
   } else {
-    let note = musicTheory.noteFromString(chordInput.value.value.replace(/#/, '♯').replace(/b/, '♭'));
+    let chordString: string = chordInput.value.value.replace(/#/, '♯').replace(/b/, '♭');
+    let bassSepInd = chordString.indexOf('/');
+    if (bassSepInd == -1) bassSepInd = chordString.length;
+    let note = musicTheory.noteFromString(chordString);
     let noteString = '';
     if (note != undefined)
       noteString = musicTheory.noteName(note);
     noteInput.value.value = noteString;
-    chordTypeInput.value.value = chordInput.value.value.substr(noteString.length);
+    chordTypeInput.value.value = chordString.substring(noteString.length, bassSepInd);
+    let bass = musicTheory.noteFromString(chordString.substring(bassSepInd + 1));
+    if (bass != undefined)
+      bassInput.value.value = musicTheory.noteName(bass);
+    else
+      bassInput.value.value = '';
   }
-  let chordString = chordInput.value.value.replace(/#/, '♯').replace(/b/, '♭');
-  if (allChords.includes(chordString)) {
-    try {
-      chord = musicTheory.chordFromName(chordString, 'English');
-      chordNotes = musicTheory.getChordNotes(chord);
-      pressed.value = chordNotes.map(note => note.noteId);
-      octaves.value = Math.max(1, ...chordNotes.map(note => Math.floor(note.noteId / 12) + 1));
-    } catch(e) {
-      pressed.value = [];
-      octaves.value = 1;
-      chord = null;
-      chordNotes = [];
-    }
+  chordNotes = [];
+  // let chordWithBass = !!bassInput.value.value;
+  if (bassInput.value.value) {
+    chord = musicTheory.chordWithBassFromString(chordInput.value.value.replace(/#/, '♯').replace(/b/, '♭'));
+    // if (chord)
+      // chordNotes = musicTheory.getChordNotes(chord);
   } else {
-    pressed.value = [];
-    octaves.value = 1;
+    chord = musicTheory.chordFromString(chordInput.value.value.replace(/#/, '♯').replace(/b/, '♭'));
+    // if (chord)
+      // chordNotes = musicTheory.getChordNotes(chord).map(note => new musicTheory.Note(note.noteId + 12, note.natural + 7));
   }
+  if (chord) {
+    chordNotes = musicTheory.getChordNotes(chord);
+  }
+    pressed.value = chordNotes.map(note => note.noteId);
+    octaves.value = Math.max(1, ...chordNotes.map(note => Math.floor(note.noteId / 12) + 1));
+  // } else {
+  //   pressed.value = [];
+  //   octaves.value = 1;
+  // }
 }
 </script>
 
@@ -139,9 +167,19 @@ input {
   margin: 0 0.5rem 0 0;
 }
 
-@media screen and (max-width: 800px) {
-  .span-sep {
-    display: block;
+.inputGrid {
+  grid-template-columns: max-content auto;
+}
+
+@media (width <= 800px) {
+  .chordInputWrapDiv {
+    flex-direction: column;
+  }
+}
+
+@media (width > 800px) {
+  .inputGrid {
+    grid-template-columns: max-content auto max-content auto max-content auto;
   }
 }
 </style>
