@@ -10,9 +10,6 @@
           <option v-for="note of notes">{{ note }}</option>
         </datalist>
       </span>
-      <!-- <span style="@media screen and (max-width: 800px) { display: block; }"></span> -->
-      <!-- <span class="span-sep"></span> -->
-      <!-- <br v-if="!isWideScreen"/> -->
       <label>Тип:</label>
       <span>
         <input ref="chordTypeInput" list="chooseChordTypeDatalist"/>
@@ -29,12 +26,18 @@
       </span>
     </div>
     <div>или</div>
-    <div class="chordInputWrapDiv" style="margin-bottom: 1rem; display: flex; align-items: center;">
+    <div class="chordInputWrapDiv" style="display: flex; align-items: center;">
       <label>Аккорд целиком:</label>
       <input ref="chordInput" list="chooseChordDatalist"/>
       <datalist id="chooseChordDatalist">
         <option v-for="chord of allChords">{{ chord }}</option>
       </datalist>
+    </div>
+    <div style="display: flex; align-items: center;">
+      <label>
+        <input ref="defaultBassRef" type="checkbox">
+        добавлять бас по умолчанию
+      </label>
     </div>
   </div>
   <div style="display: flex; align-items: center; flex-direction: column;">
@@ -61,6 +64,7 @@ const chordTypeInput: Ref<any> = ref(null);
 const bassInput: Ref<any> = ref(null);
 const chordInput: Ref<any> = ref(null);
 const playButtonRef: Ref<any> = ref(null);
+const defaultBassRef: Ref<any> = ref(null);
 
 const route = useRoute();
 
@@ -73,6 +77,8 @@ for (let note of notes) {
     allChords.push(note + type);
   }
 }
+
+const chordWithBass = computed(() => bassInput.value.value || defaultBassRef.value.checked);
 
 const octaves = ref(1);
 const pressed: Ref<number[]> = ref([]);
@@ -90,7 +96,7 @@ if (import.meta.client) {
 
 function playChord() {
   let notesIds = chordNotes.map(note => note.noteId);
-  if (!bassInput.value.value)
+  if (!(bassInput.value.value || defaultBassRef.value.checked))
     notesIds = notesIds.map(id => id + 12);
   for (let note of notesIds) {
     audios[note].pause();
@@ -106,6 +112,7 @@ onMounted(() => {
   chordTypeInput.value.oninput = () => { buildChord(); };
   bassInput.value.oninput = () => { buildChord(); };
   chordInput.value.oninput = () => { buildChord(false); };
+  defaultBassRef.value.oninput = () => { buildChord(); };
   chordInput.value.onkeyup = (e: KeyboardEvent) => {
     if (e.key == 'Enter') {
       playChord();
@@ -139,25 +146,16 @@ function buildChord(fromNoteInput: boolean = true) {
       bassInput.value.value = '';
   }
   chordNotes = [];
-  // let chordWithBass = !!bassInput.value.value;
-  if (bassInput.value.value) {
+  if (bassInput.value.value || defaultBassRef.value.checked) {
     chord = musicTheory.chordWithBassFromString(chordInput.value.value.replace(/#/, '♯').replace(/b/, '♭'));
-    // if (chord)
-      // chordNotes = musicTheory.getChordNotes(chord);
   } else {
     chord = musicTheory.chordFromString(chordInput.value.value.replace(/#/, '♯').replace(/b/, '♭'));
-    // if (chord)
-      // chordNotes = musicTheory.getChordNotes(chord).map(note => new musicTheory.Note(note.noteId + 12, note.natural + 7));
   }
   if (chord) {
     chordNotes = musicTheory.getChordNotes(chord);
   }
-    pressed.value = chordNotes.map(note => note.noteId);
-    octaves.value = Math.max(1, ...chordNotes.map(note => Math.floor(note.noteId / 12) + 1));
-  // } else {
-  //   pressed.value = [];
-  //   octaves.value = 1;
-  // }
+  pressed.value = chordNotes.map(note => note.noteId);
+  octaves.value = Math.max(1, ...chordNotes.map(note => Math.floor(note.noteId / 12) + 1));
 }
 </script>
 
