@@ -82,7 +82,7 @@ let chordNotes: musicTheory.Note[] = [];
 
 const audios: HTMLAudioElement[] = [];
 if (import.meta.client) {
-  for (let i = 0; i < 36; i++) {
+  for (let i = 0; i < 48; i++) {
     audios.push(new Audio(`/sounds/${i}.mp3`));
     audios[i].preload = 'auto';
   }
