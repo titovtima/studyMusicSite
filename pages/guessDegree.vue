@@ -2,8 +2,17 @@
   <Navbar class="mb-2"/>
   <div class="text-center"><div class="inline-block"><Piano :pressed="pressedKeys"/></div></div>
   <div class="text-center mt-5">
-    <button @click="pickUpKey()">Новая тональность</button>
-    <button @click="pickUpDegree(key)" :disabled="toValue(key) == null">Новая ступень</button>
+    <div>
+      <button @click="pickUpKey()">Новая случайная тональность</button>
+    </div>
+    <div>
+      Выбрать тональность:
+      <select ref="keyInput">
+        <option></option>
+        <option v-for="key in keys">{{ keyName(key) }}</option>
+      </select>
+    </div>
+    <div><button @click="pickUpDegree(key)" :disabled="toValue(key) == null">Новая ступень</button></div>
     <button @click="playKeyChord(key)" :disabled="toValue(key) == null">Повторить тональность</button>
     <button @click="playDegree()" :disabled="toValue(degree) == null">Повторить ступень</button>
   </div>
@@ -20,11 +29,15 @@
 </template>
 
 <script setup>
-import {getCircleKeys, getDegree} from "@titovtima/music-theory";
+import pkg from '@titovtima/music-theory';
+
+const {getCircleKeys, getDegree, keyFromString, keyName} = pkg;
 
 useHead({
   title: "Угадай ступень тональности"
 });
+
+const keyInput = ref();
 
 const pressedKeys = ref([]);
 const key = ref(null);
@@ -32,14 +45,16 @@ const degree = ref(null);
 
 const octaveShift = 12;
 
+const keys = getCircleKeys();
+
 function pickUpKey(mode) {
   let i;
-  let keys = getCircleKeys();
   if (mode != null)
     i = Math.floor(Math.random() * keys.length / 2) * 2 + mode;
   else
     i = Math.floor(Math.random() * keys.length);
   key.value = keys[i];
+  keyInput.value.value = keyName(key.value);
   playKeyChord(key.value);
   degree.value = null;
   return key.value;
@@ -92,6 +107,16 @@ function makeGuess(guess) {
     timeoutCleanResult = setTimeout(() => result.innerHTML = "", 3000);
   }
 }
+
+onMounted(() => {
+  keyInput.value.oninput = () => {
+    let newKey = keyFromString(keyInput.value.value);
+    if (newKey != null) {
+      key.value = newKey;
+      playKeyChord();
+    }
+  }
+});
 </script>
 
 <style scoped>
