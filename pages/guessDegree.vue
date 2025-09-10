@@ -30,6 +30,8 @@ const pressedKeys = ref([]);
 const key = ref(null);
 const degree = ref(null);
 
+const octaveShift = 12;
+
 function pickUpKey(mode) {
   let i;
   let keys = getCircleKeys();
@@ -54,7 +56,7 @@ function playKeyChord() {
     ids[2] += 12;
   pressedKeys.value = ids;
   for (let i = 0; i < ids.length; i++) {
-    let audio = new Audio(`/sounds/${ids[i]}.mp3`);
+    let audio = new Audio(`/sounds/${ids[i] + octaveShift}.mp3`);
     setTimeout(() => {
       audio.play();
     }, i * 500);
@@ -72,7 +74,7 @@ function pickUpDegree() {
 }
 
 function playDegree() {
-  let audio = new Audio(`/sounds/${degree.value.noteId}.mp3`);
+  let audio = new Audio(`/sounds/${degree.value.noteId + octaveShift}.mp3`);
   audio.play();
 }
 
