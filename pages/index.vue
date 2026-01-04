@@ -10,8 +10,11 @@
       <a href="https://guessinterval.studymusiconline.ru/" target="_blank">Определить интервал</a>
     </div></div>
   </div>
+  <div style="margin-left: 2rem;">
+    <a href="/transpose"><h1 style="display: inline;">Транспонировать</h1> ↗</a>
+  </div>
   <div style="width: 100%;">
-    <BuildChord />
+    <BuildChord play-button/>
   </div>
 </template>
 

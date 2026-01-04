@@ -10,3 +10,8 @@
 body {
     width: 100vw;
 }
+
+@font-face {
+    font-family: 'JBMusic';
+    src: url("/assets/fonts/JBMusic-Regular.otf") format('opentype');
+}
