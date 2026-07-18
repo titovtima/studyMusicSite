@@ -26,11 +26,11 @@ h4 {
     margin: 1rem 0;
 }
 
-td {
+td, th {
     padding: 0 0.5rem;
 }
 
-.table-borders td {
+.table-borders td, .table-borders th {
     border: 1px solid black;
 }
 

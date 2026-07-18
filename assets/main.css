@@ -5,6 +5,7 @@
 * {
     max-width: 100%;
     overflow-x: hidden;
+    font-family: 'Arial', sans-serif;
 }
 
 body {
@@ -14,4 +15,18 @@ body {
 @font-face {
     font-family: 'JBMusic';
     src: url("/assets/fonts/JBMusic-Regular.otf") format('opentype');
+}
+
+@font-face {
+    font-family: 'Arial';
+    src: url("/assets/fonts/Arial-Regular.otf") format('opentype');
+    font-weight: normal;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'Arial';
+    src: url("/assets/fonts/Arial-Bold.otf") format('opentype');
+    font-weight: bold;
+    font-style: normal;
 }
